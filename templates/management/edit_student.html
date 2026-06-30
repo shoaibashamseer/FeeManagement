@@ -1,0 +1,68 @@
+{% extends 'management/base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="page-container" style="max-width: 650px; margin: 40px auto; padding: 20px; font-family: system-ui, sans-serif;">
+    
+    <nav style="margin-bottom: 20px;">
+        <a href="{% url 'manager_dashboard' %}" style="text-decoration: none; color: #4f46e5; font-weight: 600; display: inline-flex; align-items: center; gap: 6px;">
+            ← Cancel & Go Back
+        </a>
+    </nav>
+
+    <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 32px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);">
+        <h2 style="margin-top: 0; color: #0f172a; margin-bottom: 6px; font-size: 1.5rem;">📝 Modify Student Profile</h2>
+        <p style="color: #64748b; font-size: 0.88rem; margin-bottom: 28px;">Editing system records for: <strong style="color: #0f172a;">{{ student.name }}</strong></p>
+
+        <form method="POST" style="display: flex; flex-direction: column; gap: 18px;">
+            {% csrf_token %}
+            
+            {% for field in form %}
+                <div style="display: flex; flex-direction: column; gap: 6px;">
+                    <label style="font-size: 0.88rem; font-weight: 600; color: #334155; text-transform: capitalize;">
+                        {{ field.label }}
+                    </label>
+                    
+                    <div class="form-field-wrapper">
+                        {{ field }}
+                    </div>
+
+                    {% if field.help_text %}
+                        <span style="color: #64748b; font-size: 0.75rem;">{{ field.help_text }}</span>
+                    {% endif %}
+                    
+                    {% if field.errors %}
+                        <span style="color: #dc2626; font-size: 0.78rem; font-weight: 500;">⚠️ {{ field.errors.0 }}</span>
+                    {% endif %}
+                </div>
+            {% endfor %}
+
+            <button type="submit" style="margin-top: 12px; background: #0f172a; color: #ffffff; border: none; padding: 13px; border-radius: 6px; font-size: 1rem; font-weight: 600; cursor: pointer; transition: background 0.15s; display: flex; justify-content: center; align-items: center; gap: 8px;" onmouseover="this.style.background='#1e293b'" onmouseout="this.style.background='#0f172a'">
+                💾 Save Changes Securely
+            </button>
+        </form>
+    </div>
+</div>
+
+<style>
+    .form-field-wrapper input, 
+    .form-field-wrapper select, 
+    .form-field-wrapper textarea {
+        width: 100%;
+        padding: 10px 12px;
+        border: 1px solid #cbd5e1;
+        border-radius: 6px;
+        font-size: 0.95rem;
+        outline: none;
+        box-sizing: border-box;
+        font-family: inherit;
+        color: #334155;
+    }
+    .form-field-wrapper input:focus, 
+    .form-field-wrapper select:focus, 
+    .form-field-wrapper textarea:focus {
+        border-color: #4f46e5;
+        box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+    }
+</style>
+{% endblock %}

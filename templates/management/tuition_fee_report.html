@@ -1,0 +1,107 @@
+{% extends "management/base.html" %}
+{% block content %}
+<div class="container" style="padding: 24px; font-family: system-ui, sans-serif; background: #f8fafc; min-height: 100vh;">
+
+    <!-- Header Block -->
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+        <div>
+            <h1 style="color: #0f172a; font-size: 1.8rem; margin: 0;">Academic Tuition Fee Report</h1>
+            <p style="color: #64748b; margin: 4px 0 0 0;">Active Target Month: <strong>{{ billing_month_name }}</strong></p>
+        </div>
+        <a href="{% url 'manager_dashboard' %}" style="text-decoration: none; background: white; border: 1px solid #cbd5e1; color: #334155; padding: 8px 16px; border-radius: 6px; font-weight: 600; font-size: 0.9rem;">← Back to Main Dashboard</a>
+    </div>
+
+    <!-- Quick Stat Blocks -->
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin-bottom: 24px;">
+        <div style="background: white; padding: 20px; border-radius: 12px; border: 1px solid #e2e8f0; box-shadow: 0 1px 2px rgba(0,0,0,0.02);">
+            <div style="font-size: 0.85rem; text-transform: uppercase; color: #64748b; font-weight: 700;">Total Tuition Collected</div>
+            <div style="font-size: 1.75rem; font-weight: 700; color: #16a34a; margin-top: 4px;">₹{{ grand_tuition_collected|floatformat:2 }}</div>
+        </div>
+        <div style="background: white; padding: 20px; border-radius: 12px; border: 1px solid #e2e8f0; box-shadow: 0 1px 2px rgba(0,0,0,0.02);">
+            <div style="font-size: 0.85rem; text-transform: uppercase; color: #64748b; font-weight: 700;">Outstanding Balance</div>
+            <div style="font-size: 1.75rem; font-weight: 700; color: #dc2626; margin-top: 4px;">₹{{ grand_tuition_pending|floatformat:2 }}</div>
+        </div>
+    </div>
+
+    <!-- Accordion Parent Container -->
+    <section class="accordion-container" style="display: flex; flex-direction: column; gap: 12px;">
+        {% for s_class, students in grouped_report_data %}
+            <div class="accordion-item" style="background: white; border: 1px solid #e2e8f0; border-radius: 10px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.02);">
+
+                <!-- Accordion Header Button Trigger -->
+                <button class="accordion-header" onclick="toggleAccordion('class-section-{{ forloop.counter }}', this)" style="width: 100%; display: flex; justify-content: space-between; align-items: center; padding: 16px 20px; background: #ffffff; border: none; cursor: pointer; text-align: left; transition: background 0.15s;">
+                    <div class="accordion-title-group" style="display: flex; align-items: center; gap: 10px;">
+                        <span class="class-badge" style="background: #e0e7ff; color: #4338ca; font-size: 0.75rem; font-weight: 700; padding: 3px 8px; border-radius: 4px; text-transform: uppercase;">Class</span>
+                        <strong class="class-title" style="font-size: 1.05rem; color: #0f172a; font-weight: 700;">{{ s_class }}</strong>
+                    </div>
+                    <div class="accordion-meta-group" style="display: flex; align-items: center; gap: 12px; color: #64748b; font-size: 0.88rem;">
+                        <span class="view-label" style="font-weight: 500;">{{ students|length }} Students</span>
+                        <svg class="chevron-icon" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" style="transition: transform 0.2s ease;"><path d="M19 9l-7 7-7-7"/></svg>
+                    </div>
+                </button>
+
+                <!-- Accordion Collapsible Main Body Section -->
+                <div id="class-section-{{ forloop.counter }}" class="accordion-body" style="display: none; border-top: 1px solid #e2e8f0; overflow-x: auto;">
+                    <table style="width: 100%; border-collapse: collapse; text-align: left; min-width: 700px;">
+                        <thead>
+                            <tr style="background: #fcfcfd; border-bottom: 1px solid #e2e8f0; color: #64748b; font-size: 0.8rem; font-weight: 700; text-transform: uppercase;">
+                                <th style="padding: 12px 20px;">Student Name</th>
+                                <th style="padding: 12px 20px;"> Tuition Rate</th>
+                                <th style="padding: 12px 20px; text-align: center;">Account Status</th>
+                                <th style="padding: 12px 20px; text-align: right;">Net Balance Position</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for row in students %}
+                            <tr style="border-bottom: 1px solid #f1f5f9; font-size: 0.92rem; color: #334155; background: #fff; transition: background 0.15s;">
+                                <td style="padding: 14px 20px; font-weight: 600; color: #0f172a;">{{ row.student.name }}</td>
+                                <td style="padding: 14px 20px; font-weight: 500; color: #475569;">₹{{ row.tuition_fee }}</td>
+                                <td style="padding: 14px 20px; text-align: center;">
+                                    {% if row.status == "PENDING" %}
+                                        <span style="background: #fee2e2; color: #991b1b; padding: 4px 8px; border-radius: 6px; font-size: 0.72rem; font-weight: 700; text-transform: uppercase;">Pending</span>
+                                    {% elif row.status == "ADVANCE" %}
+                                        <span style="background: #dcfce7; color: #166534; padding: 4px 8px; border-radius: 6px; font-size: 0.72rem; font-weight: 700; text-transform: uppercase;">Advance</span>
+                                    {% else %}
+                                        <span style="background: #f1f5f9; color: #475569; padding: 4px 8px; border-radius: 6px; font-size: 0.72rem; font-weight: 700; text-transform: uppercase;">Paid</span>
+                                    {% endif %}
+                                </td>
+                                <td style="padding: 14px 20px; text-align: right; font-weight: 700;">
+                                    {% if row.balance > 0 %}
+                                        <span style="color: #dc2626;">₹{{ row.balance|floatformat:2 }}</span>
+                                    {% elif row.balance < 0 %}
+                                        <span style="color: #16a34a;">+₹{{ row.balance|cut:"-"|floatformat:2 }}</span>
+                                    {% else %}
+                                        <span style="color: #64748b;">₹0.00</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+            </div>
+        {% empty %}
+            <div style="text-align: center; padding: 40px; color: #94a3b8; font-weight: 600; background: white; border-radius: 12px; border: 1px solid #e2e8f0;">No records found.</div>
+        {% endfor %}
+    </section>
+</div>
+
+<!-- Core Dropdown Logic Script Section -->
+<script>
+function toggleAccordion(sectionId, headerElement) {
+    const section = document.getElementById(sectionId);
+    const chevron = headerElement.querySelector('.chevron-icon');
+
+    if (section.style.display === "none" || !section.style.display) {
+        section.style.display = "block";
+        headerElement.style.background = "#f8fafc";
+        if (chevron) chevron.style.transform = "rotate(180deg)";
+    } else {
+        section.style.display = "none";
+        headerElement.style.background = "#ffffff";
+        if (chevron) chevron.style.transform = "rotate(0deg)";
+    }
+}
+</script>
+{% endblock %}

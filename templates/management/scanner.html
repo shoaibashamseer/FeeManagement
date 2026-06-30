@@ -1,0 +1,88 @@
+{% extends 'management/base.html' %}
+{% load static %}
+{% block content %}
+<div class="card" style="text-align: center; max-width: 600px; margin: 0 auto; padding: 20px;">
+
+    {% if action == 'edit' %}
+        <h2>⚙️ Student Record Editor</h2>
+        <p style="color: #64748b;">Scan a student's card to modify their profile fields</p>
+    {% else %}
+        <h2>Bus ID Scanner</h2>
+        <p>Please allow camera access to scan IDs for Fee Collection</p>
+    {% endif %}
+
+    <div id="reader" style="width: 100%; max-width: 500px; margin: auto; background: #fafafa; border-radius: 8px;"></div>
+    <div id="result" style="margin-top: 20px; font-weight: bold; color: blue;"></div>
+
+    <script src="https://unpkg.com/html5-qrcode"></script>
+    <script>
+        // Track action type context directly inside JavaScript safely
+        const activeActionContext = "{{ action }}";
+
+        function onScanSuccess(decodedText, decodedResult) {
+            html5QrcodeScanner.clear(); // Freeze camera inputs during lookup processing
+            let cleanToken = decodedText.replace('\r', '').replace('\n', '').trim();
+            handleStudentRedirectionLookup(cleanToken);
+        }
+
+        function onScanFailure(error) {
+            // Silence background camera cycles
+        }
+
+        function handleStudentRedirectionLookup(idTokenValue) {
+            if (!idTokenValue) {
+                alert("⚠️ Input entry cannot be blank.");
+                location.reload();
+                return;
+            }
+
+            document.getElementById("result").innerText = "🔄 Verifying identifier, please wait...";
+
+            // FIXED: Changed '#' to '//' for proper JavaScript compilation compatibility
+            fetch(`/management/verify-student-ajax/?id=${encodeURIComponent(idTokenValue)}&action=${activeActionContext}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.exists) {
+                        window.location.href = data.redirect_url;
+                    } else {
+                        alert("❌ Error: " + data.message);
+                        location.reload();
+                    }
+                })
+                .catch(err => {
+                    console.error(err);
+                    alert("🚨 System error communicating with data validation servers.");
+                    location.reload();
+                });
+        }
+
+        // Initialize the webcam initialization wrapper after loading dependencies
+        let html5QrcodeScanner = new Html5QrcodeScanner("reader", { fps: 10, qrbox: 250 });
+        html5QrcodeScanner.render(onScanSuccess, onScanFailure);
+    </script>
+</div>
+
+<div class="card" style="margin-top: 20px; border: 2px dashed #ccc; text-align: center; max-width: 600px; margin-left: auto; margin-right: auto; padding: 20px;">
+    <h3>Manual Entry</h3>
+    <p>If QR scan fails, enter the Admission Number / ID:</p>
+
+    <div style="display: flex; gap: 10px;">
+        <input type="text" id="manual_admission_no" placeholder="e.g. ADM101" required
+               style="flex: 1; padding: 10px; border-radius: 5px; border: 1px solid #ddd;">
+        <button onclick="handleManualLookupBtn()" class="btn btn-primary" style="width: auto; padding: 10px 20px;">
+            {% if action == 'edit' %}Find & Edit{% else %}Find Student{% endif %}
+        </button>
+    </div>
+
+    <script>
+        function handleManualLookupBtn() {
+            const manualInputVal = document.getElementById('manual_admission_no').value.trim();
+            if (!manualInputVal) {
+                alert("⚠️ Input entry cannot be blank.");
+                return;
+            }
+            handleStudentRedirectionLookup(manualInputVal);
+        }
+    </script>
+</div>
+{% endblock %}
